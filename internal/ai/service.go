@@ -449,6 +449,21 @@ func (s *Service) CreateGeneration(c *gin.Context) {
 		s.jobs.Add(1)
 		go func() {
 			defer s.jobs.Done()
+			defer func() {
+				if recovered := recover(); recovered != nil {
+					// Gin's recovery middleware cannot see a panic on this goroutine. Log the
+					// details here, but expose only a generic failure through the generation.
+					s.Log.Error("ai generation panicked", "generation", job.id, "operation", job.op, "error", recovered)
+					// run's context is canceled as its defers unwind, so finalization needs a
+					// fresh, bounded context. Done runs after this defer, keeping Wait honest.
+					ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+					defer cancel()
+					if _, err := s.DB.Exec(ctx, `UPDATE ai_generations SET status='failed',error_code=$2,error_message=$3,finished_at=now()
+						WHERE id=$1 AND status IN ('pending','running')`, job.id, "AI_INTERNAL", "The generation failed unexpectedly."); err != nil {
+						s.Log.Error("ai generation panic could not be recorded", "generation", job.id, "error", err)
+					}
+				}
+			}()
 			s.run(job)
 		}()
 	}

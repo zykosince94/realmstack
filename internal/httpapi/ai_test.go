@@ -18,17 +18,21 @@ import (
 // fakeProvider answers with canned JSON and records every request, so tests can assert
 // exactly what would have been sent to the provider. No test calls a real API.
 type fakeProvider struct {
-	mu       sync.Mutex
-	json     string
-	err      error
-	checkErr error
-	requests []ai.Request
+	mu         sync.Mutex
+	json       string
+	err        error
+	checkErr   error
+	panicValue any
+	requests   []ai.Request
 }
 
 func (p *fakeProvider) Generate(_ context.Context, req ai.Request) (ai.Result, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.requests = append(p.requests, req)
+	if p.panicValue != nil {
+		panic(p.panicValue)
+	}
 	return ai.Result{JSON: p.json, InputTokens: 1200, OutputTokens: 340}, p.err
 }
 
@@ -280,6 +284,31 @@ func TestIntegrationAIConflictsDraftChangesAndFailures(t *testing.T) {
 	if len(list) != 6 || list[0]["operation"] != "explain" {
 		t.Fatalf("history: %d %v", len(list), list[0]["operation"])
 	}
+}
+
+func TestIntegrationAIGenerationPanicIsContained(t *testing.T) {
+	f := newFixture(t)
+	srv, fake := f.withAI(ai.Config{})
+	srv.AI.Sync = false // exercise the real background goroutine, not the synchronous test path
+	t.Cleanup(srv.AI.Wait)
+	expect(t, f.aiSettings("sk-proj-TESTKEYVALUE00000005"), 200)
+
+	const panicDetail = "provider panic with private implementation details"
+	fake.panicValue = panicDetail
+	generation := f.generate("items", nil, "")
+	srv.AI.Wait()
+
+	result := expect(t, call(t, f.h, "GET", f.envPath("/ai/generations/"+generation["id"].(string)), nil, bearer(f.userToken)), 200)
+	got := result.obj(t)
+	failure, _ := got["error"].(map[string]any)
+	if got["status"] != "failed" || failure["code"] != "AI_INTERNAL" || failure["message"] != "The generation failed unexpectedly." || got["finished_at"] == nil {
+		t.Fatalf("panic recovery: %v", got)
+	}
+	if strings.Contains(result.raw, panicDetail) {
+		t.Fatalf("panic details leaked: %s", result.raw)
+	}
+	// A background panic must not take down the API's other request paths.
+	expect(t, call(t, f.h, "GET", "/v1/ai/settings", nil, bearer(f.userToken)), 200)
 }
 
 // What leaves the server: the draft's definitions and the brief, never players,

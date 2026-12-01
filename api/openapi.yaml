@@ -4205,6 +4205,8 @@ paths:
           "$ref": "#/components/responses/E401"
         "403":
           "$ref": "#/components/responses/E403"
+        "429":
+          "$ref": "#/components/responses/E429"
         "422":
           "$ref": "#/components/responses/E422"
   "/v1/players/me":

@@ -161,3 +161,21 @@ func TestHTTPServerHasTimeouts(t *testing.T) {
 		t.Fatalf("server timeouts not set: %+v", srv)
 	}
 }
+
+// Player refresh is a public token endpoint like login, so it shares the per-IP budget:
+// without it anyone could force a digest lookup per request.
+func TestPlayerRefreshIsRateLimited(t *testing.T) {
+	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
+	s := New(nil, Config{JWTSecret: strings.Repeat("s", 40), AuthRateLimit: 2}, logger)
+	var last int
+	for i := 0; i < 3; i++ {
+		req := httptest.NewRequest("POST", "/v1/players/refresh", strings.NewReader(`{"refresh_token":"x"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		s.router.ServeHTTP(rec, req)
+		last = rec.Code
+	}
+	if last != 429 {
+		t.Fatalf("third player refresh = %d, want 429", last)
+	}
+}

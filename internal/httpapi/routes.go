@@ -149,7 +149,7 @@ func (s *Server) routes() {
 	// Player identity (public environment identifier, rate limited).
 	v.POST("/players/register", s.rateLimit(), playersH.Register)
 	v.POST("/players/login", s.rateLimit(), playersH.Login)
-	v.POST("/players/refresh", playersH.Refresh)
+	v.POST("/players/refresh", s.rateLimit(), playersH.Refresh)
 
 	// Player self-service (player token; scope comes from the token).
 	me := v.Group("/players/me", s.playerAuth(), s.quota())
