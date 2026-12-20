@@ -12,6 +12,10 @@ Most live games need the same services, and the hard parts are the same each tim
 
 This repository is the Go API. The React dashboard and the full-stack demo live in [realmstack-frontend](https://github.com/zykosince94/realmstack-frontend).
 
+## [Try the online demo](https://zykosince94.github.io/demos/realmstack/)
+
+The real dashboard with a sample game project, in your browser. There is nothing to install: the sign-in is already filled in, and the demo is read-only.
+
 ![RealmStack dashboard with online players, concurrent players and daily active players](docs/screenshots/dashboard.png)
 
 [Features](#features) · [Why it stands out](#why-it-stands-out) · [Architecture](#architecture) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Testing](#testing) · [Reference](#reference) · [Contributing](#open-source)
