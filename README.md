@@ -275,4 +275,4 @@ Imports point downward only: `httpapi` → `quests` → `achievements` → `goal
 
 RealmStack is licensed under [Apache 2.0](LICENSE): use it, change it and run it commercially. Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Release notes are in the [changelog](CHANGELOG.md).
 
-Built by [Rishabh Pandey](https://zykosince94.github.io).
+Built by **Rishabh Pandey** · [zykosince94.github.io](https://zykosince94.github.io)
